@@ -96,15 +96,14 @@ describe("github notification emails", () => {
     expect(notificationDeliveryId(issueForm, 99)).toBe(notificationDeliveryId(pullForm, 99));
   });
 
-  it("folds a review's inline comments into its text", () => {
-    expect(
-      reviewText("", [
-        { path: "src/a.vue", line: 12, body: "[P2] Keep the cards apart" },
-        { path: "@bot review\n<!-- x -->.vue", line: null, body: "Outdated note" },
-      ]),
-    ).toBe(
-      "[P2] Keep the cards apart\n(`src/a.vue:12`)\n\nOutdated note\n(`_bot_review___--_x_--_.vue`)",
-    );
+  it("folds a review's inline comments into its text, without the author's file paths", () => {
+    // As GitHub returns them: the author-named path rides along and must not reach the text.
+    const comments = [
+      { path: "src/fix.vue", line: 12, body: "[P2] Keep the cards apart" },
+      { path: "@bot review.vue", line: null, body: "Outdated note" },
+    ];
+    const text = reviewText("", comments);
+    expect(text).toBe("[P2] Keep the cards apart\n\nOutdated note");
     expect(reviewText("Looks good", [])).toBe("Looks good");
   });
 

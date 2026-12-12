@@ -398,19 +398,17 @@ export function createEmailSource(options: EmailSourceOptions): TriggerSource {
 
 /**
  * A review's summary followed by its inline comments, so one run sees the whole review. The email
- * names only the review; its inline comments arrive nowhere else. ponytail: first 100 comments.
+ * names only the review; its inline comments arrive nowhere else. Only the reviewer's words go in:
+ * file paths are named by the pull request's author, and filters match this text. The agent can
+ * read each comment's location from the review. ponytail: first 100 comments.
  */
 export function reviewText(
   summary: string | null | undefined,
-  comments: readonly { path: string; line?: number | null; body: string }[],
+  comments: readonly { body: string }[],
 ): string {
-  // The reviewer's words lead; the path, named by the PR author, is reduced to safe characters so
-  // it can't satisfy a filter, mention anyone, or carry Hub's marker in the reviewer's name.
-  const inline = comments.map(({ path, line, body }) => {
-    const where = `${path.replace(/[^\w./-]/gu, "_")}${line == null ? "" : `:${line}`}`;
-    return `${body}\n(\`${where}\`)`;
-  });
-  return [summary ?? "", ...inline].filter((part) => part.trim().length > 0).join("\n\n");
+  return [summary ?? "", ...comments.map(({ body }) => body)]
+    .filter((part) => part.trim().length > 0)
+    .join("\n\n");
 }
 
 function sentDate(value: Date | string | undefined): Date | undefined {

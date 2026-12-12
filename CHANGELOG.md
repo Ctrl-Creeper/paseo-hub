@@ -16,7 +16,7 @@
 
 ### Fixed
 
-- A pull request review that arrives by notification email carries its inline comments, each after its file and line, so a trigger on the review sees the feedback instead of an empty summary.
+- A pull request review that arrives by notification email carries the text of its inline comments, so a trigger on the review sees the feedback instead of an empty summary.
 - The GitHub notification email source checks the mailbox every two minutes as well as listening for new mail, so a mail connection that dropped silently no longer leaves emails unread until Hub restarts.
 
 ### Changed
