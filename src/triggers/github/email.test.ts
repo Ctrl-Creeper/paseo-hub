@@ -100,9 +100,11 @@ describe("github notification emails", () => {
     expect(
       reviewText("", [
         { path: "src/a.vue", line: 12, body: "[P2] Keep the cards apart" },
-        { path: "src/b.vue", line: null, body: "Outdated note" },
+        { path: "@bot review\n<!-- x -->.vue", line: null, body: "Outdated note" },
       ]),
-    ).toBe("src/a.vue:12\n[P2] Keep the cards apart\n\nsrc/b.vue\nOutdated note");
+    ).toBe(
+      "[P2] Keep the cards apart\n(`src/a.vue:12`)\n\nOutdated note\n(`_bot_review___--_x_--_.vue`)",
+    );
     expect(reviewText("Looks good", [])).toBe("Looks good");
   });
 

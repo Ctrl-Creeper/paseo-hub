@@ -404,9 +404,12 @@ export function reviewText(
   summary: string | null | undefined,
   comments: readonly { path: string; line?: number | null; body: string }[],
 ): string {
-  const inline = comments.map(
-    ({ path, line, body }) => `${line == null ? path : `${path}:${line}`}\n${body}`,
-  );
+  // The reviewer's words lead; the path, named by the PR author, is reduced to safe characters so
+  // it can't satisfy a filter, mention anyone, or carry Hub's marker in the reviewer's name.
+  const inline = comments.map(({ path, line, body }) => {
+    const where = `${path.replace(/[^\w./-]/gu, "_")}${line == null ? "" : `:${line}`}`;
+    return `${body}\n(\`${where}\`)`;
+  });
   return [summary ?? "", ...inline].filter((part) => part.trim().length > 0).join("\n\n");
 }
 
