@@ -6,6 +6,7 @@ import {
   notificationDeliveryId,
   parseNotificationMessageId,
   permanentGitHubFailure,
+  reviewText,
 } from "./email.js";
 import { HUB_AUTHORED_MARKER } from "./classification.js";
 import { matchTriggers } from "./match.js";
@@ -93,6 +94,16 @@ describe("github notification emails", () => {
     await expect(eventForNotification(octokit, issueForm, 42, now)).resolves.toBeUndefined();
     const pullForm = parseNotificationMessageId("<OCTO/Hub/pull/7@github.com>")!;
     expect(notificationDeliveryId(issueForm, 99)).toBe(notificationDeliveryId(pullForm, 99));
+  });
+
+  it("folds a review's inline comments into its text", () => {
+    expect(
+      reviewText("", [
+        { path: "src/a.vue", line: 12, body: "[P2] Keep the cards apart" },
+        { path: "src/b.vue", line: null, body: "Outdated note" },
+      ]),
+    ).toBe("src/a.vue:12\n[P2] Keep the cards apart\n\nsrc/b.vue\nOutdated note");
+    expect(reviewText("Looks good", [])).toBe("Looks good");
   });
 
   it("only trusts emails GitHub actually sent a notification for", async () => {

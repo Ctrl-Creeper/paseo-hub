@@ -137,7 +137,7 @@ export async function eventForNotification(
       sender: comment.data.user,
     };
   } else if (ref.kind === "review") {
-    const [review, pullRequest] = await Promise.all([
+    const [review, pullRequest, comments] = await Promise.all([
       octokit.request("GET /repos/{owner}/{repo}/pulls/{pull_number}/reviews/{review_id}", {
         ...target,
         pull_number: ref.number,
@@ -147,13 +147,17 @@ export async function eventForNotification(
         ...target,
         pull_number: ref.number,
       }),
+      octokit.request(
+        "GET /repos/{owner}/{repo}/pulls/{pull_number}/reviews/{review_id}/comments",
+        { ...target, pull_number: ref.number, review_id: ref.reviewId, per_page: 100 },
+      ),
     ]);
     if (!boundToRef(review.data.pull_request_url, review.data.submitted_at, pullUrl, now))
       return undefined;
     type = "pull_request_review";
     payload = {
       action: "submitted",
-      review: review.data,
+      review: { ...review.data, body: reviewText(review.data.body, comments.data) },
       pull_request: pullRequest.data,
       sender: review.data.user,
     };
@@ -390,6 +394,20 @@ export function createEmailSource(options: EmailSourceOptions): TriggerSource {
       await imap?.logout().catch(() => imap.close());
     },
   };
+}
+
+/**
+ * A review's summary followed by its inline comments, so one run sees the whole review. The email
+ * names only the review; its inline comments arrive nowhere else. ponytail: first 100 comments.
+ */
+export function reviewText(
+  summary: string | null | undefined,
+  comments: readonly { path: string; line?: number | null; body: string }[],
+): string {
+  const inline = comments.map(
+    ({ path, line, body }) => `${line == null ? path : `${path}:${line}`}\n${body}`,
+  );
+  return [summary ?? "", ...inline].filter((part) => part.trim().length > 0).join("\n\n");
 }
 
 function sentDate(value: Date | string | undefined): Date | undefined {
