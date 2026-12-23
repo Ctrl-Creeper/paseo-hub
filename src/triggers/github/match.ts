@@ -113,6 +113,7 @@ function matchesFilter(
 }
 
 function matchesText(text: string, filter: TriggerFilter): boolean {
+  if (filter.require_text === true && text.trim().length === 0) return false;
   const pattern = readStringFilter(filter, "pattern");
   if (pattern !== undefined && !text.startsWith(pattern)) return false;
   const contains = readStringFilter(filter, "contains");

@@ -251,6 +251,31 @@ describe("GitHub trigger matching", () => {
     );
   });
 
+  it.each([
+    { body: null, require_text: true, matches: 0 },
+    { body: " \n", require_text: true, matches: 0 },
+    { body: "Please fix the race", require_text: true, matches: 1 },
+    { body: null, require_text: undefined, matches: 1 },
+  ])("ignores a review without text only when asked: %o", ({ body, require_text, matches }) => {
+    const base = configFor({ from_users: ["*"] });
+    const config = {
+      triggers: [
+        {
+          ...base.triggers[0]!,
+          on: "github.pull_request_review",
+          filters: { from_users: ["*"], ...(require_text === undefined ? {} : { require_text }) },
+        },
+      ],
+    };
+    const event = eventFor("pull_request_review", {
+      action: "submitted",
+      review: { state: "approved", body, user: { login: "maintainer" } },
+      pull_request: issue(),
+      sender: { login: "maintainer" },
+    });
+    assert.equal(matchTriggers(config, event).length, matches);
+  });
+
   it("allows every actor only when the wildcard is explicit", () => {
     const config = configFor({ from_users: ["*"] });
     const event = createEvent({
